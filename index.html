@@ -79,7 +79,17 @@ footer{margin-top:36px;padding-top:12px;border-top:1px solid var(--line);font-fa
 .cns-monitor{background:var(--monitor-bg);border:1.5px solid var(--monitor);border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.5;color:var(--ink-soft);margin-top:10px}
 @media print{.topbar,.tabs,.actions,.lang-wrap,.photo-btn-row{display:none}.tab-panel{display:block!important}}
 </style>
-</head>
+<style id="cns-fix-css">
+/* CNS: own colour scale (0 = no crest = good), taller hit area, tap buttons 0–5 */
+#cns-slider{height:10px;background:linear-gradient(to right,var(--safe) 0%,var(--safe) 30%,var(--monitor) 30%,var(--monitor) 50%,var(--warn) 50%,var(--warn) 70%,var(--danger) 70%,var(--danger) 100%);touch-action:pan-y;cursor:pointer}
+#cns-slider::-webkit-slider-thumb{width:26px;height:26px;margin-top:-8px}
+#cns-slider::-moz-range-thumb{width:22px;height:22px}
+.cns-btns{display:flex;gap:6px;margin-top:12px}
+.cns-btn{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:700 16px 'Fira Sans',system-ui,sans-serif;cursor:pointer}
+.cns-btn:hover{border-color:var(--teal-deep)}
+.cns-btn[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.cns-btn:focus-visible{outline:3px solid var(--teal-deep);outline-offset:2px}
+</style></head>
 <body>
 <style id="eh-unified-header-css">
 /* ===== EUnetHorse Digital Tools — unified header & credits (shared across all tools) ===== */
@@ -337,8 +347,11 @@ window.EH_CREDITS = {
       <div class="badge b-empty" id="cns-badge"></div>
     </div>
     <div class="slider-row">
-      <input type="range" min="0" max="5" step="1" value="0" id="cns-slider">
+      <input type="range" min="0" max="5" step="1" value="0" id="cns-slider" aria-label="Cresty Neck Score 0–5">
       <div class="score-num" id="cns-num">–</div>
+    </div>
+    <div class="cns-btns" id="cns-btns" role="group" aria-label="Cresty Neck Score 0–5">
+      <button type="button" class="cns-btn" data-v="0" aria-pressed="false">0</button><button type="button" class="cns-btn" data-v="1" aria-pressed="false">1</button><button type="button" class="cns-btn" data-v="2" aria-pressed="false">2</button><button type="button" class="cns-btn" data-v="3" aria-pressed="false">3</button><button type="button" class="cns-btn" data-v="4" aria-pressed="false">4</button><button type="button" class="cns-btn" data-v="5" aria-pressed="false">5</button>
     </div>
     <div class="zone-desc" id="cns-desc"></div>
   </div>
@@ -448,7 +461,7 @@ langSel.value = curLang;
 langSel.addEventListener('change', () => { curLang=langSel.value; renderAll(); });
 
 // Status helpers
-function statusKey(v){ if(v<=1.5)return"extreme_danger";if(v<=2.5)return"danger";if(v<=3.5)return"caution";if(v<5)return"monitor";if(v<=6.5)return"optimal";if(v<=7.5)return"caution";if(v<=8.5)return"danger";return"extreme_danger"; }
+function statusKey(v){ if(v<=1.5)return"extreme_danger";if(v<=2.5)return"danger";if(v<=3.5)return"caution";if(v<4.5)return"monitor";if(v<=6.5)return"optimal";if(v<=7.5)return"caution";if(v<=8.5)return"danger";return"extreme_danger"; }
 function badgeCls(k){ if(k==="extreme_danger"||k==="danger")return"b-danger";if(k==="caution")return"b-warn";if(k==="monitor")return"b-monitor";if(k==="good"||k==="optimal")return"b-safe";return"b-safe"; }
 
 function recommendation(avg, age, cat){
@@ -913,4 +926,163 @@ renderAll();
 <script>/* offline support: registers sw.js (same folder) when served over https */
 (function(){ if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); } })();
 </script>
+<script>/* CNS + zone sliders: register the score even when the thumb is not moved (e.g. CNS 0), and tap buttons 0–5 */
+(function(){
+  var s=document.getElementById('cns-slider'), box=document.getElementById('cns-btns');
+  function sync(){ var v=(typeof state!=='undefined')?state.cns:null; [].forEach.call(box.querySelectorAll('.cns-btn'),function(b){ b.setAttribute('aria-pressed', (v!=null && String(v)===b.dataset.v)?'true':'false'); }); }
+  if(typeof updateCNS==='function'){ var _u=updateCNS; updateCNS=function(){ var r=_u.apply(this,arguments); sync(); return r; }; }
+  box.addEventListener('click',function(e){ var b=e.target.closest('.cns-btn'); if(!b) return; s.value=b.dataset.v; s.dispatchEvent(new Event('input',{bubbles:true})); });
+  // releasing / clicking a slider without moving it still records its value
+  ['change','pointerup','keyup'].forEach(function(ev){ document.addEventListener(ev,function(e){ var t=e.target; if(t && t.type==='range' && t.closest('.zone')){ t.dispatchEvent(new Event('input',{bubbles:true})); } },true); });
+  sync();
+})();
+</script><script id="ehx-export">
+/* ===== EUnetHorse Digital Tools — shared export (PDF report + Excel) ===== */
+window.EHX = (function(){
+  var L = {
+    pdf:  {en:'📄 PDF report',de:'📄 PDF-Bericht',es:'📄 Informe PDF',fi:'📄 PDF-raportti',fr:'📄 Rapport PDF',it:'📄 Report PDF',be:'📄 Pdf-rapport',pl:'📄 Raport PDF',pt:'📄 Relatório PDF',ro:'📄 Raport PDF'},
+    xlsx: {en:'📊 Excel',de:'📊 Excel',es:'📊 Excel',fi:'📊 Excel',fr:'📊 Excel',it:'📊 Excel',be:'📊 Excel',pl:'📊 Excel',pt:'📊 Excel',ro:'📊 Excel'},
+    xlsxAll: {en:'📊 Export all (Excel)',de:'📊 Alle exportieren (Excel)',es:'📊 Exportar todo (Excel)',fi:'📊 Vie kaikki (Excel)',fr:'📊 Tout exporter (Excel)',it:'📊 Esporta tutto (Excel)',be:'📊 Alles exporteren (Excel)',pl:'📊 Eksportuj wszystko (Excel)',pt:'📊 Exportar tudo (Excel)',ro:'📊 Exportă tot (Excel)'},
+    generated: {en:'Report generated on',de:'Bericht erstellt am',es:'Informe generado el',fi:'Raportti luotu',fr:'Rapport généré le',it:'Report generato il',be:'Rapport gemaakt op',pl:'Raport wygenerowano',pt:'Relatório gerado em',ro:'Raport generat la'},
+    offline: {en:'Excel export needs an internet connection the first time it is used. Please try again when online.',de:'Für den ersten Excel-Export wird eine Internetverbindung benötigt. Bitte versuchen Sie es online erneut.',es:'La primera exportación a Excel necesita conexión a internet. Inténtalo de nuevo con conexión.',fi:'Ensimmäinen Excel-vienti vaatii internetyhteyden. Yritä uudelleen, kun olet verkossa.',fr:'Le premier export Excel nécessite une connexion internet. Réessayez une fois en ligne.',it:'La prima esportazione in Excel richiede una connessione internet. Riprova quando sei online.',be:'Voor de eerste Excel-export is een internetverbinding nodig. Probeer het opnieuw wanneer u online bent.',pl:'Pierwszy eksport do Excela wymaga połączenia z internetem. Spróbuj ponownie po połączeniu.',pt:'A primeira exportação para Excel requer ligação à internet. Tente novamente quando estiver online.',ro:'Primul export în Excel necesită conexiune la internet. Încercați din nou când sunteți online.'},
+    nothing: {en:'There is nothing to export yet.',de:'Es gibt noch nichts zu exportieren.',es:'Todavía no hay nada que exportar.',fi:'Vietävää ei vielä ole.',fr:'Il n’y a encore rien à exporter.',it:'Non c’è ancora nulla da esportare.',be:'Er is nog niets om te exporteren.',pl:'Nie ma jeszcze nic do wyeksportowania.',pt:'Ainda não há nada para exportar.',ro:'Nu există încă nimic de exportat.'},
+    zone: {en:'Zone',de:'Zone',es:'Zona',fi:'Alue',fr:'Zone',it:'Zona',be:'Zone',pl:'Strefa',pt:'Zona',ro:'Zonă'},
+    score: {en:'Score',de:'Punktzahl',es:'Puntuación',fi:'Pisteet',fr:'Note',it:'Punteggio',be:'Score',pl:'Wynik',pt:'Pontuação',ro:'Scor'},
+    description: {en:'Description',de:'Beschreibung',es:'Descripción',fi:'Kuvaus',fr:'Description',it:'Descrizione',be:'Beschrijving',pl:'Opis',pt:'Descrição',ro:'Descriere'},
+    status: {en:'Status',de:'Status',es:'Estado',fi:'Tila',fr:'Statut',it:'Stato',be:'Status',pl:'Status',pt:'Estado',ro:'Stare'},
+    recommendation: {en:'Recommendation',de:'Empfehlung',es:'Recomendación',fi:'Suositus',fr:'Recommandation',it:'Raccomandazione',be:'Aanbeveling',pl:'Zalecenie',pt:'Recomendação',ro:'Recomandare'},
+    category: {en:'Category',de:'Kategorie',es:'Categoría',fi:'Luokka',fr:'Catégorie',it:'Categoria',be:'Categorie',pl:'Kategoria',pt:'Categoria',ro:'Categorie'},
+    question: {en:'Question',de:'Frage',es:'Pregunta',fi:'Kysymys',fr:'Question',it:'Domanda',be:'Vraag',pl:'Pytanie',pt:'Pergunta',ro:'Întrebare'},
+    answer: {en:'Answer',de:'Antwort',es:'Respuesta',fi:'Vastaus',fr:'Réponse',it:'Risposta',be:'Antwoord',pl:'Odpowiedź',pt:'Resposta',ro:'Răspuns'},
+    answers: {en:'Answers',de:'Antworten',es:'Respuestas',fi:'Vastaukset',fr:'Réponses',it:'Risposte',be:'Antwoorden',pl:'Odpowiedzi',pt:'Respostas',ro:'Răspunsuri'},
+    summary: {en:'Summary',de:'Zusammenfassung',es:'Resumen',fi:'Yhteenveto',fr:'Résumé',it:'Riepilogo',be:'Samenvatting',pl:'Podsumowanie',pt:'Resumo',ro:'Rezumat'},
+    assessment: {en:'Assessment',de:'Bewertung',es:'Evaluación',fi:'Arviointi',fr:'Évaluation',it:'Valutazione',be:'Beoordeling',pl:'Ocena',pt:'Avaliação',ro:'Evaluare'},
+    history: {en:'History',de:'Verlauf',es:'Historial',fi:'Historia',fr:'Historique',it:'Cronologia',be:'Geschiedenis',pl:'Historia',pt:'Histórico',ro:'Istoric'},
+    maximum: {en:'Max.',de:'Max.',es:'Máx.',fi:'Maks.',fr:'Max.',it:'Max.',be:'Max.',pl:'Maks.',pt:'Máx.',ro:'Max.'},
+    funded: {en:'Funded by the European Union — Horizon Europe #101086551',de:'Finanziert von der Europäischen Union — Horizon Europe #101086551',es:'Financiado por la Unión Europea — Horizon Europe #101086551',fi:'Euroopan unionin rahoittama — Horizon Europe #101086551',fr:'Financé par l’Union européenne — Horizon Europe #101086551',it:'Finanziato dall’Unione europea — Horizon Europe #101086551',be:'Gefinancierd door de Europese Unie — Horizon Europe #101086551',pl:'Finansowane przez Unię Europejską — Horizon Europe #101086551',pt:'Financiado pela União Europeia — Horizon Europe #101086551',ro:'Finanțat de Uniunea Europeană — Horizon Europe #101086551'}
+  };
+  function lang(){ var k=(document.documentElement.getAttribute('data-eh-lang')||document.documentElement.lang||'en').toLowerCase().slice(0,2); return k==='nl'?'be':k; }
+  function t(k){ var l=lang(); return (L[k] && (L[k][l]||L[k].en)) || k; }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];}); }
+  function plain(s){ var d=document.createElement('div'); d.innerHTML=String(s==null?'':s); return (d.textContent||'').replace(/\s+/g,' ').trim(); }
+  function slug(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40); }
+
+  /* ---------- Excel ---------- */
+  var xp=null;
+  function loadXLSX(){
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (xp) return xp;
+    xp = new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=function(){ res(window.XLSX); }; s.onerror=function(){ xp=null; rej(new Error('xlsx')); }; document.head.appendChild(s); });
+    return xp;
+  }
+  /* sheets: [{name, rows:[[...]], widths?:[..]}] — numbers stay numbers */
+  function excel(filename, sheets){
+    return loadXLSX().then(function(X){
+      var wb=X.utils.book_new();
+      sheets.forEach(function(sh, i){
+        var rows=(sh.rows||[]).map(function(r){ return (r||[]).map(function(c){ return (c==null)?'':(typeof c==='number'?c:plain(c)); }); });
+        var ws=X.utils.aoa_to_sheet(rows); var w=[];
+        rows.forEach(function(r){ r.forEach(function(c,j){ var n=String(c).length; w[j]=Math.min(70,Math.max(w[j]||8,n+2)); }); });
+        ws['!cols']=(sh.widths||w).map(function(x){ return {wch:x}; });
+        var nm=String(sh.name||('Sheet'+(i+1))).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31);
+        X.utils.book_append_sheet(wb, ws, nm);
+      });
+      X.writeFile(wb, filename);
+    }).catch(function(e){ console.error(e); alert(t('offline')); });
+  }
+
+  /* ---------- PDF (print-ready report → "Save as PDF") ----------
+     r = {title, subtitle, meta:[[label,value]], sections:[{title, head:[..], rows:[[..]], text:'..'}], filename} */
+  function reportHTML(r){
+    var h='<!DOCTYPE html><html lang="'+lang()+'"><head><meta charset="utf-8"><title>'+esc(r.filename||r.title)+'</title><style>'+
+      '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:"Fira Sans",Arial,Helvetica,sans-serif;color:#12281F;font-size:10.5pt;margin:0}'+
+      '.hd{border-bottom:3px solid #0a7864;padding-bottom:8px;margin-bottom:12px}.brand{font-size:9pt;color:#0a7864;font-weight:700;letter-spacing:.04em;text-transform:uppercase}'+
+      'h1{font-size:17pt;color:#085a4b;margin:4px 0 2px}.sub{font-size:9.5pt;color:#4E6459}'+
+      '.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 18px;margin:10px 0 4px;font-size:9.5pt}.meta b{color:#085a4b}'+
+      'h2{font-size:12pt;color:#0a7864;border-bottom:1.5px solid #a0be37;padding-bottom:3px;margin:16px 0 6px;break-after:avoid}'+
+      'table{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:4px}th{background:#0a7864;color:#fff;text-align:left;padding:5px 6px;font-weight:600}'+
+      'td{padding:4px 6px;border-bottom:1px solid #D9E0D0;vertical-align:top}tr:nth-child(even) td{background:#F5F7F0}tr{break-inside:avoid}'+
+      'td.k{font-weight:600;width:42%}.txt{font-size:9.5pt;line-height:1.45;white-space:pre-wrap}'+
+      '.hl{background:#085a4b;color:#fff;border-radius:6px;padding:10px 14px;margin:10px 0}.hl .v{font-size:20pt;font-weight:700}.hl .l{font-size:11pt}'+
+      '.ft{margin-top:18px;padding-top:6px;border-top:1px solid #D9E0D0;font-size:8pt;color:#4E6459;text-align:center}'+
+      '</style></head><body>';
+    h+='<div class="hd"><div class="brand">EUnetHorse · Digital Tools</div><h1>'+esc(r.title)+'</h1>'+(r.subtitle?'<div class="sub">'+esc(r.subtitle)+'</div>':'')+'</div>';
+    if (r.highlight) h+='<div class="hl"><div class="v">'+esc(r.highlight.value)+'</div><div class="l">'+esc(r.highlight.label||'')+'</div>'+(r.highlight.text?'<div class="txt" style="color:#fff;margin-top:4px">'+esc(r.highlight.text)+'</div>':'')+'</div>';
+    if (r.meta && r.meta.length){ h+='<div class="meta">'; r.meta.forEach(function(m){ if(m[1]!==''&&m[1]!=null) h+='<div><b>'+esc(m[0])+':</b> '+esc(plain(m[1]))+'</div>'; }); h+='</div>'; }
+    (r.sections||[]).forEach(function(s){
+      if (s.title) h+='<h2>'+esc(s.title)+'</h2>';
+      if (s.text) h+='<div class="txt">'+esc(plain(s.text))+'</div>';
+      if (s.rows && s.rows.length){
+        h+='<table>'; if (s.head) h+='<thead><tr>'+s.head.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead>';
+        h+='<tbody>'+s.rows.map(function(r){ return '<tr>'+r.map(function(c,j){ return '<td'+(s.kv&&j===0?' class="k"':'')+'>'+esc(plain(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>';
+      }
+    });
+    h+='<div class="ft">'+esc(t('generated'))+' '+esc(new Date().toLocaleDateString(document.documentElement.lang||'en'))+' · eunethorse.eu · CTC (www.ceteca.net)<br>'+esc(t('funded'))+'</div></bo'+'dy></ht'+'ml>';
+    return h;
+  }
+  function pdf(r){
+    var f=document.createElement('iframe'); f.setAttribute('aria-hidden','true'); f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(f);
+    var d=f.contentWindow.document; d.open(); d.write(reportHTML(r)); d.close();
+    setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ console.error(e); } setTimeout(function(){ f.remove(); }, 60000); }, 350);
+  }
+
+  /* ---------- DOM helper: text of an element with input values filled in ---------- */
+  function cellText(el){
+    if (!el) return '';
+    var c=el.cloneNode(true), src=el.querySelectorAll('input,select,textarea'), dst=c.querySelectorAll('input,select,textarea');
+    for (var i=0;i<dst.length;i++){ var s=src[i], v='';
+      if (s.tagName==='SELECT') v=(s.options[s.selectedIndex]||{}).text||'';
+      else if (s.type==='checkbox'||s.type==='radio') v=s.checked?'✓':'';
+      else v=s.value||'';
+      dst[i].replaceWith(document.createTextNode(' '+v+' ')); }
+    c.querySelectorAll('button,svg,script,style').forEach(function(x){ x.remove(); });
+    return (c.textContent||'').replace(/\s+/g,' ').trim();
+  }
+  function fieldValue(el){ if(!el) return ''; if(el.tagName==='SELECT') return (el.options[el.selectedIndex]||{}).text||''; return el.value||''; }
+
+  /* ---------- buttons that follow the header language ---------- */
+  var labelled=[];
+  function button(key, cls, onClick, extraStyle){
+    var b=document.createElement('button'); b.type='button'; b.className=cls||''; if(extraStyle) b.style.cssText=extraStyle;
+    b.dataset.ehx=key; b.textContent=t(key); b.addEventListener('click', onClick); labelled.push(b); return b;
+  }
+  function relabel(){ labelled.forEach(function(b){ b.textContent=t(b.dataset.ehx); }); }
+  try{ new MutationObserver(relabel).observe(document.documentElement,{attributes:true,attributeFilter:['data-eh-lang','lang']}); }catch(e){}
+
+  return { t:t, lang:lang, today:today, slug:slug, plain:plain, excel:excel, pdf:pdf, reportHTML:reportHTML, cellText:cellText, fieldValue:fieldValue, button:button, relabel:relabel };
+})();
+
+/* Henneke 1-9: Excel export (the PDF report already exists) */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  function doXlsx(){
+    var L=I18N[curLang], U=L.ui;
+    var keys=L.zones.map(function(_,i){ return 'z'+i; });
+    var vals=keys.map(function(k){ return state[k]; }).filter(function(v){ return v!=null; });
+    if(!vals.length && (state.cns==null)){ alert(EHX.t('nothing')); return; }
+    var h1=document.querySelector('.eh-titles h1');
+    var rows=[[h1?h1.textContent:'BCS Henneke'],[],
+      [U.fldName,EHX.fieldValue($('f_name'))],[U.fldCat,EHX.fieldValue($('f_cat'))],[U.fldAge,EHX.fieldValue($('f_age'))],[U.fldDate,EHX.fieldValue($('f_date'))],[U.fldAssessor,EHX.fieldValue($('f_assessor'))],
+      [],[U.secEval],[EHX.t('zone'),EHX.t('score'),EHX.t('status'),EHX.t('description')]];
+    L.zones.forEach(function(z,i){ var v=state[keys[i]]; var sk=(v!=null)?statusKey(v):null;
+      rows.push([z.letter+'. '+z.label, v!=null?v:'', sk?L.statusLabels[sk]:U.notScored, v!=null?(z.desc[Math.round(v)-1]||''):'']); });
+    if(vals.length){
+      var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length; var sk=statusKey(avg);
+      var age=parseFloat($('f_age').value), cat=$('f_cat').value;
+      rows.push([],[U.sumLabel, Math.round(avg*10)/10, L.statusLabels[sk]],[EHX.t('recommendation'), EHX.plain(recommendation(avg,age,cat))]);
+      var cn=(typeof getClinicalNote==='function')?getClinicalNote(cat):''; if(cn) rows.push(['', EHX.plain(cn)]);
+    }
+    if(state.cns!=null){ var lbl=($('cnsScoreLabel')||{}).textContent||'Cresty Neck Score'; rows.push([],[lbl, state.cns, (L.cns&&L.cns.cnsDescs)?L.cns.cnsDescs[state.cns]:'']); }
+    var notes=$('f_notes')?$('f_notes').value:''; if(notes) rows.push([],[U.secNotes, notes]);
+    EHX.excel('EUnetHorse_BCS_Henneke_'+(EHX.slug($('f_name').value)||'horse')+'_'+(EHX.fieldValue($('f_date'))||EHX.today())+'.xlsx',[{name:EHX.t('assessment'),rows:rows}]);
+  }
+  var pdfBtn=$('btn-pdf');
+  var b=EHX.button('xlsx','act',doXlsx,'font-size:10px;padding:8px 14px;margin-left:6px');
+  pdfBtn.parentElement.insertBefore(b, pdfBtn.nextSibling);
+})();
+
+</script>
+<script>/* browser tab title follows the language */(function(){var h=document.querySelector(".eh-bar h1");if(!h)return;function s(){var x=h.textContent.trim();if(x)document.title=x+" — EUnetHorse Digital Tools";}s();new MutationObserver(s).observe(h,{childList:true,characterData:true,subtree:true});})();</script>
 </body></html>
